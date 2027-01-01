@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Stock Market Quant Platform | Paper-Trading Lab</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Plotly.js for interactive financial charts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body class="dark-theme">
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-left" onclick="switchTab('portfolio')" style="cursor:pointer;" title="Go to Home">
+            <div class="logo-mark"><i data-lucide="trending-up" class="icon-lg"></i></div>
+            <div>
+                <h1 class="logo-title">INDIA QUANT LAB <span class="badge badge-info">LIVE TRADING ASSISTANT</span></h1>
+                <p class="logo-subtitle">Multi-Exchange Assistant (NSE • BSE • NFO • MCX) — BUY/SELL &amp; Profit-Book Alerts</p>
+            </div>
+        </div>
+        <div class="header-center">
+            <div id="market-session-badge" class="session-badge status-closed">
+                <span class="pulse-dot"></span> <span id="session-text">CHECKING NSE SESSION...</span>
+            </div>
+            <div class="freshness-tag flex-align-gap">
+                <span id="kite-connection-badge" class="badge badge-sim">Zerodha Kite: Checking...</span>
+                <span>| Freshness: <span id="data-freshness">--</span></span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="engine-controls">
+                <button id="btn-sound-toggle" class="btn btn-secondary" onclick="toggleSoundAlerts()"><i data-lucide="volume-2" class="icon-sm"></i> Sound: ON</button>
+                <button id="btn-run-cycle" class="btn btn-secondary" onclick="triggerScanCycle()"><i data-lucide="zap" class="icon-sm"></i> Scan Now</button>
+                <button id="btn-pause-engine" class="btn btn-warning" onclick="toggleEnginePause()"><i data-lucide="pause" class="icon-sm"></i> Pause</button>
+                <button id="btn-emergency-stop" class="btn btn-danger" onclick="triggerEmergencyStop()"><i data-lucide="octagon-alert" class="icon-sm"></i> Emergency Stop</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Disclaimers Banner -->
+    <div class="safety-banner">
+        <i data-lucide="shield-check" class="icon-sm" style="color:#34d399; vertical-align:middle;"></i> <strong>HUMAN-IN-THE-LOOP ASSISTANT:</strong> Generates real-time BUY/SELL indications, risk-sized quantities, and manual trade tickets for your review. No automated live broker orders are placed. <span id="strict-live-badge" class="badge badge-buy" style="margin-left:8px;">STRICT REAL DATA MODE (NO SYNTHETIC FALLBACK)</span>
+    </div>
+
+    <!-- Live Market Value, Overall Trend & Sentiment Header Bar -->
+    <div class="market-pulse-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:8px 24px; background:#0f141d; border-bottom:1px solid var(--border-color); font-size:12px;">
+        <div class="flex-align-gap" style="flex-wrap:wrap; gap:18px;">
+            <span><strong>NIFTY 50:</strong> <span id="hdr-nifty-val" class="highlight">--</span> <span id="hdr-nifty-chg">--</span></span>
+            <span><strong>SENSEX:</strong> <span id="hdr-sensex-val" class="highlight">--</span> <span id="hdr-sensex-chg">--</span></span>
+            <span><strong>INDIA VIX:</strong> <span id="hdr-vix-val" class="highlight">--</span></span>
+            <span><strong>Overall Trend:</strong> <span id="hdr-overall-trend" class="badge badge-info">--</span></span>
+            <span><strong>Market Sentiment:</strong> <span id="hdr-market-sentiment" class="badge badge-no-trade">SCANNING...</span></span>
+        </div>
+        <div class="text-muted" id="hdr-breadth-summary">Watchlist Breadth: --</div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('portfolio')"><i data-lucide="layout-dashboard" class="icon-sm"></i> Home</button>
+        <button class="tab-btn" onclick="switchTab('scanner')"><i data-lucide="radar" class="icon-sm"></i> Stock Scanner</button>
+        <button class="tab-btn" onclick="switchTab('charts')"><i data-lucide="candlestick-chart" class="icon-sm"></i> Deep-Dive Charts</button>
+        <button class="tab-btn" onclick="switchTab('strategies')"><i data-lucide="flask-conical" class="icon-sm"></i> Strategy Lab</button>
+        <button class="tab-btn" onclick="switchTab('backtest')"><i data-lucide="history" class="icon-sm"></i> Backtesting</button>
+        <button class="tab-btn" onclick="switchTab('ml')"><i data-lucide="brain-circuit" class="icon-sm"></i> ML Research</button>
+        <button class="tab-btn" onclick="switchTab('risk')"><i data-lucide="shield-alert" class="icon-sm"></i> Risk &amp; Limits</button>
+        <button class="tab-btn" onclick="switchTab('orders')"><i data-lucide="clipboard-list" class="icon-sm"></i> Orders &amp; Journal</button>
+    </nav>
+
+    <!-- Tab 1: Virtual Portfolio -->
+    <main id="tab-portfolio" class="tab-content active">
+        <!-- KPI Summary Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Simulated Equity</div>
+                <div class="kpi-value" id="kpi-total-equity">₹10,00,000.00</div>
+                <div class="kpi-subtext" id="kpi-initial-cap">Initial: ₹10,00,000.00</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Available Virtual Cash</div>
+                <div class="kpi-value" id="kpi-cash-balance">₹10,00,000.00</div>
+                <div class="kpi-subtext">Margin Utilized: <span id="kpi-margin-used">₹0.00</span></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Unrealized P&L (Open)</div>
+                <div class="kpi-value" id="kpi-unrealized-pnl">₹0.00</div>
+                <div class="kpi-subtext">Open Positions: <span id="kpi-open-count">0</span></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Realized Net P&L</div>
+                <div class="kpi-value" id="kpi-realized-pnl">₹0.00</div>
+                <div class="kpi-subtext">Fees & Taxes Deducted</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Daily Drawdown</div>
+                <div class="kpi-value" id="kpi-daily-dd">0.00%</div>
+                <div class="kpi-subtext">Circuit Breaker: 2.50%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">NIFTY 50 Pulse (Zerodha)</div>
+                <div class="kpi-value" id="kpi-nifty-ltp">--</div>
+                <div class="kpi-subtext" id="kpi-nifty-status">Read-Only Index Feed</div>
+            </div>
+        </div>
+
+
+        <!-- Visual Analytics Graphics (Opportunity Scores & Regime Breakdown) -->
+        <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));">
+            <div class="section-card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <h2>Top Watchlist Opportunity Scores</h2>
+                    <p class="section-desc">Live 0–100 multi-factor ranking colored by BUY / SELL / NEUTRAL indication.</p>
+                </div>
+                <div id="home-score-chart" style="width:100%; height:270px;"></div>
+                <div class="chart-color-legend" style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; padding:8px 10px 2px; font-size:0.78rem; color:#cbd5e1; border-top:1px solid rgba(148,163,184,0.12);">
+                    <span title="Green bars indicate BUY candidate signals" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:2px; background:#10b981; display:inline-block;"></span>
+                        BUY
+                    </span>
+                    <span title="Red bars indicate SELL candidate signals" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:2px; background:#ef4444; display:inline-block;"></span>
+                        SELL
+                    </span>
+                    <span title="Blue bars indicate HOLD / Neutral signals" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:2px; background:#3b82f6; display:inline-block;"></span>
+                        HOLD / Neutral
+                    </span>
+                </div>
+            </div>
+            <div class="section-card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <h2>Market Regime Distribution</h2>
+                    <p class="section-desc">Live breakdown of Bullish, Sideways, Bearish, and High-Volatility states.</p>
+                </div>
+                <div id="home-regime-chart" style="width:100%; height:290px;"></div>
+            </div>
+        </div>
+        <div style="margin-bottom:16px;"></div>
+        <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));">
+            <div class="section-card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <h2>Market Strength Gauge (0–100)</h2>
+                    <p class="section-desc">Aggregate technical health meter across your active watchlist.</p>
+                </div>
+                <div id="home-sentiment-gauge" style="width:100%; height:240px; position:relative;"></div>
+                <div class="chart-color-legend" style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; padding:8px 10px 2px; font-size:0.78rem; color:#cbd5e1; border-top:1px solid rgba(148,163,184,0.12);">
+                    <span title="0–35: Bearish / Weak — Watchlist average technical score is below 35 (defensive / risk-off bias)" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:#ef4444; display:inline-block;"></span>
+                        0–35 Bearish / Weak
+                    </span>
+                    <span title="35–60: Neutral / Sideways — Watchlist average score is between 35 and 60 (mixed or consolidating)" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:#f59e0b; display:inline-block;"></span>
+                        35–60 Neutral / Sideways
+                    </span>
+                    <span title="60–100: Bullish / Strong — Watchlist average score is 60+ (broad technical strength)" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:#10b981; display:inline-block;"></span>
+                        60–100 Bullish / Strong
+                    </span>
+                </div>
+            </div>
+            <div class="section-card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <h2>RSI vs. Opportunity Score (Bubble = RVOL)</h2>
+                    <p class="section-desc">Spots oversold value zones (&lt;35) and high-momentum breakouts (50–70).</p>
+                </div>
+                <div id="home-scatter-chart" style="width:100%; height:240px;"></div>
+                <div class="chart-color-legend" style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; padding:8px 10px 2px; font-size:0.78rem; color:#cbd5e1; border-top:1px solid rgba(148,163,184,0.12);">
+                    <span title="Green bubbles indicate BUY candidate signals" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:#10b981; display:inline-block;"></span>
+                        BUY
+                    </span>
+                    <span title="Red bubbles indicate SELL candidate signals" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:#ef4444; display:inline-block;"></span>
+                        SELL
+                    </span>
+                    <span title="Blue bubbles indicate HOLD / Neutral signals" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:#38bdf8; display:inline-block;"></span>
+                        HOLD / Neutral
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div style="margin-bottom:22px;"></div>
+
+        <!-- Smart Budget Capital Allocator -->
+        <div class="section-card">
+            <div class="card-header">
+                <h2>Smart Budget Capital Allocator (₹2,000 / ₹3,000 / Custom)</h2>
+                <p class="section-desc">Enter your exact investment budget to get diversified whole-share picks, Stop-Loss, Target, and estimated charges.</p>
+            </div>
+            <div class="backtest-form-grid">
+                <div class="form-group"><label>Investment Budget (₹):</label><input type="number" id="alloc-budget" value="3000" min="500" step="500"></div>
+                <div class="form-group">
+                    <label>Horizon:</label>
+                    <select id="alloc-horizon">
+                        <option value="ALL">All (Long + Short Term)</option>
+                        <option value="LONG_TERM">LONG_TERM Only</option>
+                        <option value="SHORT_TERM">SHORT_TERM Only</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Max Stocks:</label><input type="number" id="alloc-max-stocks" value="3" min="1" max="8"></div>
+                <div class="form-group flex-end"><button class="btn btn-primary" onclick="runBudgetAllocator()"><i data-lucide="sparkles" class="icon-sm"></i> Suggest Allocation</button></div>
+            </div>
+            <div id="alloc-summary" class="text-muted hidden" style="font-size:12px; margin-bottom:10px;"></div>
+            <div id="alloc-table-wrap" class="table-responsive hidden">
+                <table class="data-table">
+                    <thead><tr><th>Symbol</th><th>Sector</th><th>Signal</th><th>Horizon</th><th>Recommended Strategy</th><th>Score</th><th>Price (₹)</th><th>Qty</th><th>Invested (₹)</th><th>Stop Loss</th><th>Target</th><th>Max Risk</th></tr></thead>
+                    <tbody id="alloc-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Actionable BUY / SELL Signal Indications -->
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Actionable BUY / SELL Signal Indications</h2>
+                    <p class="section-desc">Live setups detected across your NSE watchlist with Entry, Stop-Loss, Target, and 1-click manual trade ticket.</p>
+                </div>
+                <span class="badge badge-info" id="badge-actionable-signals">0 Signals</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table" id="overview-signals-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Indication</th>
+                            <th>Horizon</th>
+                            <th>Price (₹)</th>
+                            <th>Score</th>
+                            <th>Regime</th>
+                            <th>Entry (₹)</th>
+                            <th>Stop Loss (₹)</th>
+                            <th>Target (₹)</th>
+                            <th>R:R</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overview-signals-tbody">
+                        <tr><td colspan="10" class="text-center text-muted">Scanning watchlist for BUY / SELL indications...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Read-Only Zerodha Account & Holdings Sync -->
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Zerodha Account &amp; Holdings Sync (Read-Only)</h2>
+                    <p class="section-desc">Syncs your Demat holdings, open positions, and available equity cash from Kite Connect into the watchlist &amp; risk checks.</p>
+                </div>
+                <div class="flex-align-gap">
+                    <span class="badge badge-info" id="zerodha-cash-badge">Cash: Not Synced</span>
+                    <button class="btn btn-primary btn-sm" onclick="loginZerodhaKite()"><i data-lucide="key-round" class="icon-sm"></i> Login Kite</button>
+                    <button class="btn btn-secondary btn-sm" onclick="syncZerodha()"><i data-lucide="refresh-cw" class="icon-sm"></i> Sync Zerodha</button>
+                    <button id="btn-ws-toggle" class="btn btn-secondary btn-sm" onclick="toggleWebSocketStream()"><i data-lucide="radio" class="icon-sm"></i> Live Stream: OFF</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table" id="zerodha-holdings-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Current State</th>
+                            <th>Quantity</th>
+                            <th>Avg Price (₹)</th>
+                            <th>Last Price (₹)</th>
+                            <th>P&amp;L (₹)</th>
+                            <th>Action Signal</th>
+                            <th>Best Price / Target &amp; SL</th>
+                            <th>Ticket</th>
+                        </tr>
+                    </thead>
+                    <tbody id="zerodha-holdings-tbody">
+                        <tr><td colspan="9" class="text-center text-muted">Configure KITE_API_KEY and KITE_ACCESS_TOKEN in .env, then click Sync Zerodha.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top:18px; display:grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap:16px;">
+                <div>
+                    <div class="flex-between" style="margin-bottom:8px;">
+                        <h3 style="margin:0; font-size:0.95rem;">Live Order History (Kite Order Book)</h3>
+                        <span class="badge badge-info" id="zerodha-orders-count">0 Orders</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="zerodha-orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Symbol</th>
+                                    <th>Side</th>
+                                    <th>Qty</th>
+                                    <th>Price (₹)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="zerodha-orders-tbody">
+                                <tr><td colspan="6" class="text-center text-muted">No Kite orders synced today.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex-between" style="margin-bottom:8px;">
+                        <h3 style="margin:0; font-size:0.95rem;">Executed Trade History (Post-Execution Fills)</h3>
+                        <span class="badge badge-info" id="zerodha-trades-count">0 Fills</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="zerodha-trades-table">
+                            <thead>
+                                <tr>
+                                    <th>Fill Time</th>
+                                    <th>Symbol</th>
+                                    <th>Side</th>
+                                    <th>Qty</th>
+                                    <th>Exec Price (₹)</th>
+                                    <th>Order ID</th>
+                                </tr>
+                            </thead>
+                            <tbody id="zerodha-trades-tbody">
+                                <tr><td colspan="6" class="text-center text-muted">No executed Kite fills synced today. For multi-day history, see Risk &amp; Controls → Personal Trade Journal.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Autonomous News Sentiment & Morning/EOD Controls -->
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Market News Sentiment &amp; Autonomous Assistant</h2>
+                    <p class="section-desc">Free public Indian market RSS headlines, VIX-adaptive risk advice, and 1-click database backup.</p>
+                </div>
+                <div class="flex-align-gap">
+                    <span class="badge badge-info" id="news-sentiment-badge">News: Loading...</span>
+                    <button class="btn btn-secondary btn-sm" onclick="loadMorningBriefing()"><i data-lucide="sunrise" class="icon-sm"></i> Morning Brief</button>
+                    <button class="btn btn-secondary btn-sm" onclick="triggerBackup()"><i data-lucide="database-backup" class="icon-sm"></i> Backup DB</button>
+                </div>
+            </div>
+            <div id="morning-brief-box" class="hidden" style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:6px; padding:12px; margin-bottom:12px; font-size:12px;"></div>
+            <div id="news-headlines-list" style="font-size:12px; color:var(--text-secondary);">Loading market headlines...</div>
+        </div>
+
+        <!-- Open Positions Table -->
+        <div class="section-card">
+            <div class="card-header">
+                <h2>Active Simulated Positions</h2>
+                <span class="badge badge-info" id="badge-active-positions">0 Active</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table" id="positions-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Side</th>
+                            <th>Quantity</th>
+                            <th>Avg Fill Price</th>
+                            <th>Current Price</th>
+                            <th>Stop Loss</th>
+                            <th>Target Price</th>
+                            <th>Unrealized P&L</th>
+                            <th>Opened At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="positions-tbody">
+                        <tr><td colspan="9" class="text-center text-muted">No active open positions. Scanner will simulate entries automatically upon valid signals.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tab 2: Stock Scanner -->
+    <main id="tab-scanner" class="tab-content">
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Multi-Factor Stock Scanner (All Exchanges)</h2>
+                    <p class="section-desc">Evaluates Trend, Momentum, Volume Expansion, and Volatility to produce explainable 0-100 opportunity scores.</p>
+                </div>
+                <div class="filter-group flex-align-gap" style="flex-wrap:wrap;">
+                    <input type="text" id="add-symbol-input" placeholder="Add symbol (e.g. TRENT, BSE:SBIN, NFO:...)" style="width:170px;">
+                    <button class="btn btn-primary btn-sm" onclick="addWatchlistSymbol()">+ Add</button>
+                    <label>Signal:</label>
+                    <select id="scanner-signal-filter" onchange="filterScannerTable()">
+                        <option value="ALL">All</option>
+                        <option value="BUY">BUY</option>
+                        <option value="SELL">SELL</option>
+                        <option value="NO_TRADE">NO_TRADE</option>
+                    </select>
+                    <label>Regime:</label>
+                    <select id="scanner-regime-filter" onchange="filterScannerTable()">
+                        <option value="ALL">All Regimes</option>
+                        <option value="BULLISH_TREND">BULLISH_TREND</option>
+                        <option value="BEARISH_TREND">BEARISH_TREND</option>
+                        <option value="SIDEWAYS">SIDEWAYS</option>
+                        <option value="HIGH_VOLATILITY">HIGH_VOLATILITY</option>
+                        <option value="LOW_VOLATILITY">LOW_VOLATILITY</option>
+                    </select>
+                    <label>Min Score:</label>
+                    <input type="number" id="scanner-min-score" value="0" min="0" max="100" style="width:65px;" onchange="filterScannerTable()">
+                    <label>Min RVOL:</label>
+                    <input type="number" id="scanner-min-rvol" value="0" min="0" step="0.1" style="width:65px;" onchange="filterScannerTable()">
+                </div>
+            </div>
+            <div id="scanner-treemap-chart" style="width:100%; height:280px; margin-bottom:6px;"></div>
+            <div class="chart-color-legend" style="display:flex; flex-wrap:wrap; gap:14px; justify-content:center; padding:6px 10px 12px; font-size:0.78rem; color:#cbd5e1;">
+                <span title="Red tiles indicate negative daily price change" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                    <span style="width:10px; height:10px; border-radius:2px; background:#dc2626; display:inline-block;"></span>
+                    Negative Day %
+                </span>
+                <span title="Slate tiles indicate flat (~0%) daily price change" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                    <span style="width:10px; height:10px; border-radius:2px; background:#334155; display:inline-block;"></span>
+                    Flat (0%)
+                </span>
+                <span title="Green tiles indicate positive daily price change" style="display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                    <span style="width:10px; height:10px; border-radius:2px; background:#10b981; display:inline-block;"></span>
+                    Positive Day %
+                </span>
+                <span style="color:#94a3b8;">• Tile Size = Opportunity Score</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table" id="scanner-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Price (₹)</th>
+                            <th>Change %</th>
+                            <th>RVOL</th>
+                            <th>Market Regime</th>
+                            <th>Score (/100)</th>
+                            <th>Signal</th>
+                            <th>Horizon</th>
+                            <th>Entry</th>
+                            <th>Stop Loss</th>
+                            <th>Target</th>
+                            <th>R:R</th>
+                            <th>Quantitative Rationale</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scanner-tbody">
+                        <tr><td colspan="13" class="text-center">Loading scanner data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tab 3: Interactive Stock Chart -->
+    <main id="tab-charts" class="tab-content">
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div class="flex-align-gap">
+                    <h2>Stock Deep-Dive Analysis</h2>
+                    <select id="chart-symbol-select" onchange="loadStockChart()">
+                        <option value="RELIANCE.NS">RELIANCE.NS</option>
+                        <option value="TCS.NS">TCS.NS</option>
+                        <option value="HDFCBANK.NS">HDFCBANK.NS</option>
+                        <option value="INFY.NS">INFY.NS</option>
+                        <option value="ICICIBANK.NS">ICICIBANK.NS</option>
+                        <option value="SBIN.NS">SBIN.NS</option>
+                        <option value="BHARTIARTL.NS">BHARTIARTL.NS</option>
+                        <option value="LT.NS">LT.NS</option>
+                        <option value="TITAN.NS">TITAN.NS</option>
+                        <option value="TATAMOTORS.NS">TATAMOTORS.NS</option>
+                    </select>
+                    <select id="chart-timeframe-select" onchange="loadStockChart()"><option value="1d">1D</option><option value="1h">1H</option><option value="15m">15m</option><option value="5m">5m</option></select>
+                </div>
+                <div class="flex-align-gap" style="flex-wrap:wrap;">
+                    <div id="chart-regime-pill" class="regime-pill">Regime: Loading...</div>
+                    <button class="btn btn-primary btn-sm" onclick="stageChartTicket('BUY')"><i data-lucide="arrow-up-right" class="icon-sm"></i> BUY Ticket</button>
+                    <button class="btn btn-danger btn-sm" onclick="stageChartTicket('SELL')"><i data-lucide="arrow-down-right" class="icon-sm"></i> SELL Ticket</button>
+                    <a href="https://kite.zerodha.com/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="text-decoration:none;">↗ Open Kite</a>
+                </div>
+            </div>
+            <div id="chart-rec-pills" class="flex-align-gap" style="flex-wrap:wrap; margin-bottom:12px; font-size:11px;">
+                <span class="text-muted">Top Recommendations:</span>
+            </div>
+            <!-- Candlestick chart container -->
+            <div id="candlestick-chart" style="width:100%; height:550px;"></div>
+            <!-- Sub-indicators container -->
+            <div id="rsi-macd-chart" style="width:100%; height:340px;"></div>
+
+            <!-- Live Quote & 5-Level Market Depth (Kite Read-Only) -->
+            <div class="sub-section">
+                <h3>Live Quote &amp; 5-Level Market Depth (Zerodha Read-Only)</h3>
+                <div class="kpi-grid" id="depth-summary-grid" style="margin-bottom:12px;">
+                    <div class="kpi-card"><div class="kpi-label">Last Traded Price</div><div class="kpi-value" id="depth-ltp">--</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Day Change</div><div class="kpi-value" id="depth-chg">--</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Volume</div><div class="kpi-value" id="depth-vol">--</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Open Interest (OI)</div><div class="kpi-value" id="depth-oi">--</div></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="market-depth-table">
+                        <thead>
+                            <tr><th>Bid Qty</th><th>Bid Price (₹)</th><th>Ask Price (₹)</th><th>Ask Qty</th></tr>
+                        </thead>
+                        <tbody id="market-depth-tbody">
+                            <tr><td colspan="4" class="text-center text-muted">5-level bid/ask depth appears when KiteReadOnly is configured.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+
+            <div class="sub-section">
+                <div class="flex-between">
+                    <h3>NFO Option Chain &amp; Black-Scholes Greeks Calculator</h3>
+                    <div class="flex-align-gap">
+                        <label style="font-size:12px;">Spot:</label><input type="number" id="oc-spot" value="24200" style="width:90px;">
+                        <label style="font-size:12px;">DTE:</label><input type="number" id="oc-dte" value="7" min="1" style="width:65px;">
+                        <label style="font-size:12px;">IV %:</label><input type="number" id="oc-iv" value="14" step="0.5" style="width:65px;">
+                        <button class="btn btn-secondary btn-sm" onclick="loadOptionChainGreeks()">Compute Greeks</button>
+                    </div>
+                </div>
+                <div class="table-responsive" style="margin-top:10px;">
+                    <table class="data-table">
+                        <thead><tr><th>CE Price</th><th>CE Delta</th><th>CE Theta</th><th>Strike</th><th>PE Price</th><th>PE Delta</th><th>PE Theta</th></tr></thead>
+                        <tbody id="oc-tbody"><tr><td colspan="7" class="text-center text-muted">Click Compute Greeks to calculate Black-Scholes option chain.</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Strategy Signals for this stock -->
+            <div class="sub-section">
+                <h3>9-Strategy Cross-Evaluation Matrix</h3>
+                <table class="data-table" id="stock-signals-table">
+                    <thead>
+                        <tr>
+                            <th>Strategy Name</th>
+                            <th>Signal</th>
+                            <th>Confidence</th>
+                            <th>Suggested Entry</th>
+                            <th>Stop Loss</th>
+                            <th>Target</th>
+                            <th>Specific Rule Rationale</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stock-signals-tbody">
+                        <tr><td colspan="7" class="text-center">Select a symbol to view signal breakdown.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tab 4: Strategy Lab & Walk-Forward Ranking -->
+    <main id="tab-strategies" class="tab-content">
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Dynamic Strategy Builder &amp; Auto-Strategy Synthesizer</h2>
+                    <p class="section-desc">Auto-generate an optimal strategy from live Regime, ATR, 52W High, Supertrend, OBV, Pivots &amp; Backtest Sharpe — or tune rules manually.</p>
+                </div>
+                <div class="flex-align-gap">
+                    <input type="text" id="auto-strat-symbol" list="watchlist-datalist" value="RELIANCE.NS" placeholder="Symbol (e.g. SBIN.NS)" style="width:150px;">
+                    <button class="btn btn-primary" onclick="autoGenerateStrategy()"><i data-lucide="sparkles" class="icon-sm"></i> Auto-Generate Strategy</button>
+                </div>
+            </div>
+            <div id="auto-strat-summary" class="hidden" style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); border-radius:8px; padding:12px 14px; margin-bottom:14px; font-size:12px; line-height:1.5;"></div>
+            <div class="backtest-form-grid">
+                <div class="form-group">
+                    <label>Trend EMA Filter:</label>
+                    <select id="cs-trend-ema">
+                        <option value="50" selected>Price &gt; 50 EMA</option>
+                        <option value="20">Price &gt; 20 EMA</option>
+                        <option value="200">Price &gt; 200 EMA</option>
+                        <option value="0">Any (No EMA Filter)</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Min RSI:</label><input type="number" id="cs-min-rsi" value="45" min="10" max="90"></div>
+                <div class="form-group"><label>Max RSI:</label><input type="number" id="cs-max-rsi" value="70" min="10" max="95"></div>
+                <div class="form-group"><label>Min RVOL:</label><input type="number" id="cs-min-rvol" value="1.2" step="0.1" min="0"></div>
+                <div class="form-group"><label>Min ADX:</label><input type="number" id="cs-min-adx" value="18" min="0" max="60"></div>
+                <div class="form-group"><label>Stop-Loss ATR Mult:</label><input type="number" id="cs-sl-atr" value="2.0" step="0.2" min="0.5"></div>
+                <div class="form-group"><label>Target ATR Mult:</label><input type="number" id="cs-tp-atr" value="3.5" step="0.2" min="1.0"></div>
+                <div class="form-group"><label>Max Risk / Trade (%):</label><input type="number" id="cs-risk-pct" value="1.0" step="0.25" min="0.25" max="2.0"></div>
+                <div class="form-group flex-end">
+                    <button class="btn btn-primary" onclick="runCustomStrategyBuilder()"><i data-lucide="sliders-horizontal" class="icon-sm"></i> Save &amp; Screen</button>
+                </div>
+            </div>
+            <div id="cs-results-container" class="table-responsive hidden">
+                <table class="data-table">
+                    <thead><tr><th>Symbol</th><th>Signal</th><th>Confidence</th><th>Price (₹)</th><th>Stop Loss</th><th>Target</th><th>R:R</th><th>Risk Qty (Max ₹)</th><th>Rule Match Rationale</th></tr></thead>
+                    <tbody id="cs-results-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Intelligent Strategy Ranking Lab</h2>
+                    <p class="section-desc">Walk-Forward Out-Of-Sample validation across 9 independent strategies. Penalizes low trade counts (<15) and curve-fitting.</p>
+                </div>
+                <div class="flex-align-gap">
+                    <label>Symbol:</label>
+                    <select id="ranking-symbol-select" onchange="loadStrategyRankings()">
+                        <option value="RELIANCE.NS">RELIANCE.NS</option>
+                        <option value="TCS.NS">TCS.NS</option>
+                        <option value="HDFCBANK.NS">HDFCBANK.NS</option>
+                        <option value="INFY.NS">INFY.NS</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="loadStrategyRankings()"><i data-lucide="refresh-cw" class="icon-sm"></i> Re-Rank</button>
+                </div>
+            </div>
+            <div id="rankings-bar-chart" class="hidden" style="width:100%; height:300px; margin-bottom:16px;"></div>
+            <div class="table-responsive">
+                <table class="data-table" id="rankings-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Strategy</th>
+                            <th>Composite Score</th>
+                            <th>Validation Verdict</th>
+                            <th>IS Sharpe</th>
+                            <th>OOS Sharpe</th>
+                            <th>OOS Return %</th>
+                            <th>OOS Max DD %</th>
+                            <th>OOS Win Rate %</th>
+                            <th>Profit Factor</th>
+                            <th>OOS Trades</th>
+                            <th>Overfit Penalty</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankings-tbody">
+                        <tr><td colspan="12" class="text-center">Click 'Re-Rank' to run walk-forward validation matrix.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tab 5: Backtesting Lab -->
+    <main id="tab-backtest" class="tab-content">
+        <div class="section-card">
+            <div class="card-header">
+                <h2>Chronological Event-Driven Backtesting Lab</h2>
+                <p class="section-desc">Simulates bar-by-bar execution at next bar open with Indian brokerage, STT, slippage, and NIFTY 50 benchmark comparison.</p>
+            </div>
+            <div class="backtest-form-grid">
+                <div class="form-group">
+                    <label>Strategy:</label>
+                    <select id="bt-strategy">
+                        <option value="trend_following">Trend Following (50/200 EMA + ADX)</option>
+                        <option value="ema_crossover">EMA Crossover (9/20 EMA + RVOL)</option>
+                        <option value="momentum">Momentum Convergence (RSI + MACD + ROC)</option>
+                        <option value="breakout">Donchian Breakout (20-day High)</option>
+                        <option value="mean_reversion">Mean Reversion (Bollinger %B + RSI)</option>
+                        <option value="rsi_research">RSI Research (Centerline 50 Break)</option>
+                        <option value="volume_confirmed">Volume-Confirmed Institutional Thrust</option>
+                        <option value="volatility_adjusted">Volatility-Adjusted Squeeze</option>
+                        <option value="regime_based">Market Regime-Based Strategy Selector</option>
+                        <option value="custom_builder">Custom Strategy Builder (Your Rules)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Symbol (Search or Type Any):</label>
+                    <input type="text" id="bt-symbol" list="watchlist-datalist" value="RELIANCE.NS" placeholder="e.g. RELIANCE.NS, BSE:SBIN, AAPL">
+                </div>
+                <div class="form-group">
+                    <label>Lookback (Days):</label>
+                    <input type="number" id="bt-lookback" value="365" min="60" max="1500">
+                </div>
+                <div class="form-group">
+                    <label>Initial Virtual Capital (₹):</label>
+                    <input type="number" id="bt-capital" value="1000000" step="50000">
+                </div>
+                <div class="form-group flex-end">
+                    <button class="btn btn-primary" onclick="runBacktest()"><i data-lucide="play" class="icon-sm"></i> Execute Backtest</button>
+                </div>
+            </div>
+
+            <!-- Backtest KPI Grid -->
+            <div id="bt-kpi-container" class="kpi-grid hidden">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Net Return</div>
+                    <div class="kpi-value" id="bt-net-return">--</div>
+                    <div class="kpi-subtext" id="bt-alpha">Alpha vs NIFTY: --</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Annualized Sharpe</div>
+                    <div class="kpi-value" id="bt-sharpe">--</div>
+                    <div class="kpi-subtext" id="bt-sortino">Sortino: --</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Maximum Drawdown</div>
+                    <div class="kpi-value text-danger" id="bt-max-dd">--</div>
+                    <div class="kpi-subtext" id="bt-calmar">Calmar: --</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Win Rate & Trades</div>
+                    <div class="kpi-value" id="bt-win-rate">--</div>
+                    <div class="kpi-subtext" id="bt-trade-counts">--</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Profit Factor</div>
+                    <div class="kpi-value" id="bt-profit-factor">--</div>
+                    <div class="kpi-subtext" id="bt-expectancy">Expectancy: --</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Taxes & Fees</div>
+                    <div class="kpi-value" id="bt-total-fees">--</div>
+                    <div class="kpi-subtext">STT, Brokerage, GST, Slip</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Monte Carlo (500 Sims)</div>
+                    <div class="kpi-value" id="bt-mc-dd">--</div>
+                    <div class="kpi-subtext" id="bt-mc-prob">95% Worst DD | Prob Profit: --</div>
+                </div>
+            </div>
+
+            <!-- Equity Curve Plot -->
+            <div id="bt-equity-chart" style="width:100%; height:400px;" class="hidden"></div>
+            <div id="bt-drawdown-chart" style="width:100%; height:220px; margin-top:14px;" class="hidden"></div>
+            <div id="bt-sensitivity-heatmap" style="width:100%; height:300px; margin-top:14px;" class="hidden"></div>
+
+            <!-- Backtest Trade Log Table -->
+            <div id="bt-trades-container" class="sub-section hidden">
+                <h3>Simulated Execution Trade Log</h3>
+                <div class="table-responsive">
+                    <table class="data-table" id="bt-trades-table">
+                        <thead>
+                            <tr>
+                                <th>Side</th>
+                                <th>Entry Date</th>
+                                <th>Entry Price (₹)</th>
+                                <th>Exit Date</th>
+                                <th>Exit Price (₹)</th>
+                                <th>Quantity</th>
+                                <th>Net P&L (₹)</th>
+                                <th>Return %</th>
+                                <th>Exit Reason</th>
+                                <th>Market Regime</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bt-trades-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tab 6: Machine Learning Research -->
+    <main id="tab-ml" class="tab-content">
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Machine Learning Research & Probability Calibration</h2>
+                    <p class="section-desc">Interpretable probabilistic model predicting forward 5-day return direction (> +1.5% hurdle). Strictly tested out-of-sample.</p>
+                </div>
+                <div class="flex-align-gap">
+                    <label>Symbol (Search or Type Any):</label>
+                    <input type="text" id="ml-symbol-select" list="watchlist-datalist" value="RELIANCE.NS" placeholder="e.g. RELIANCE.NS" style="width:170px;">
+                    <button class="btn btn-primary" onclick="trainMLModel()"><i data-lucide="cpu" class="icon-sm"></i> Train &amp; Validate</button>
+                </div>
+            </div>
+
+            <div id="ml-results-container" class="hidden">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Validation Verdict</div>
+                        <div class="kpi-value" id="ml-verdict">--</div>
+                        <div class="kpi-subtext" id="ml-approval-badge">--</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Out-of-Sample ROC-AUC</div>
+                        <div class="kpi-value" id="ml-roc-auc">--</div>
+                        <div class="kpi-subtext">Hurdle: >= 0.520</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Brier Score</div>
+                        <div class="kpi-value" id="ml-brier">--</div>
+                        <div class="kpi-subtext" id="ml-baseline-brier">Baseline: --</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">High Confidence Win Rate</div>
+                        <div class="kpi-value" id="ml-high-conf-wr">--</div>
+                        <div class="kpi-subtext">P(Y=1) >= 60%</div>
+                    </div>
+                </div>
+
+                <div class="sub-section">
+                    <h3>Normalized Feature Importances (%)</h3>
+                    <div class="table-responsive">
+                        <table class="data-table" id="ml-features-table">
+                            <thead>
+                                <tr><th>Feature Name</th><th>Predictive Weight (%)</th><th>Significance Description</th></tr>
+                            </thead>
+                            <tbody id="ml-features-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tab 7: Risk Management -->
+    <main id="tab-risk" class="tab-content">
+        <div class="section-card">
+            <div class="card-header">
+                <h2>Pre-Trade Risk Management & Circuit Breakers</h2>
+                <p class="section-desc">Active institutional safety rules, leverage caps, daily drawdown limits, and circuit breakers.</p>
+            </div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Daily Drawdown Status</div>
+                    <div class="kpi-value" id="risk-daily-dd">0.00%</div>
+                    <div class="kpi-subtext">Halt Threshold: 2.50%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Circuit Breaker State</div>
+                    <div class="kpi-value text-success" id="risk-cb-state">NORMAL</div>
+                    <div class="kpi-subtext">Automated Capital Protection</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Concurrent Positions</div>
+                    <div class="kpi-value" id="risk-open-pos">0 / 5</div>
+                    <div class="kpi-subtext">Max Allowed: 5 Positions</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">1-Day 95% Portfolio VaR</div>
+                    <div class="kpi-value text-danger" id="risk-var-95">--</div>
+                    <div class="kpi-subtext" id="risk-avg-corr">Avg Correlation: --</div>
+                </div>
+            </div>
+
+            <div class="sub-section">
+                <h3>60-Day Return Correlation Matrix (Watchlist Diversification)</h3>
+                <div id="risk-correlation-heatmap" style="width:100%; height:360px;"></div>
+            </div>
+            <div class="sub-section">
+                <h3>Portfolio Weight Breakdown &amp; Rebalance Advisor (Zerodha Holdings)</h3>
+                <div id="rebalance-suggestions" class="text-muted" style="font-size:12px; margin-bottom:10px;">Sync Zerodha holdings to check stock &amp; sector concentration.</div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Symbol</th><th>Sector</th><th>Qty</th><th>Market Value (₹)</th><th>Weight %</th><th>Status</th></tr></thead>
+                        <tbody id="rebalance-tbody"><tr><td colspan="6" class="text-center text-muted">No Zerodha holdings synced.</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="sub-section">
+                <h3>Recent Risk Audits & Warning Events</h3>
+                <div class="table-responsive">
+                    <table class="data-table" id="risk-events-table">
+                        <thead>
+                            <tr><th>Timestamp</th><th>Event Type</th><th>Severity</th><th>Symbol</th><th>Details</th></tr>
+                        </thead>
+                        <tbody id="risk-events-tbody">
+                            <tr><td colspan="5" class="text-center text-muted">No risk breaches recorded. System operating safely.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tab 8: Orders & Audit Trail -->
+    <main id="tab-orders" class="tab-content">
+        <div class="section-card">
+            <div class="card-header">
+                <h2>Simulated Orders & Decision Audit Log</h2>
+                <p class="section-desc">Immutable audit trail of all generated virtual orders, fill timestamps, regulatory fees, slippage, and risk rejections.</p>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table" id="orders-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Symbol</th>
+                            <th>Side</th>
+                            <th>Type</th>
+                            <th>Qty</th>
+                            <th>Req Price</th>
+                            <th>Fill Price</th>
+                            <th>Fees (₹)</th>
+                            <th>Status</th>
+                            <th>Rejection Reason / Notes</th>
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-tbody">
+                        <tr><td colspan="11" class="text-center">Loading order history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="card-header flex-between">
+                <div>
+                    <h2>Manual Trade Journal &amp; Execution Attribution</h2>
+                    <p class="section-desc">Log your actual manual Zerodha Kite fills and export tax-ready CSV reports.</p>
+                </div>
+                <a href="/api/journal/export" class="btn btn-primary btn-sm" style="text-decoration:none;"><i data-lucide="download" class="icon-sm"></i> Export CSV</a>
+            </div>
+            <div class="backtest-form-grid">
+                <div class="form-group"><label>Symbol:</label><input type="text" id="j-symbol" placeholder="RELIANCE.NS"></div>
+                <div class="form-group"><label>Side:</label><select id="j-side"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+                <div class="form-group"><label>Quantity:</label><input type="number" id="j-qty" value="10" min="1"></div>
+                <div class="form-group"><label>Entry Price (₹):</label><input type="number" id="j-entry" step="0.05" placeholder="2850.00"></div>
+                <div class="form-group"><label>Exit Price (₹, opt):</label><input type="number" id="j-exit" step="0.05" placeholder="2950.00"></div>
+                <div class="form-group"><label>Strategy / Notes:</label><input type="text" id="j-notes" placeholder="Breakout manual fill"></div>
+                <div class="form-group flex-end"><button class="btn btn-primary" onclick="saveJournalEntry()"><i data-lucide="plus-circle" class="icon-sm"></i> Log Trade</button></div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry (₹)</th><th>Exit (₹)</th><th>P&amp;L (₹)</th><th>Notes</th></tr></thead>
+                    <tbody id="journal-tbody"><tr><td colspan="8" class="text-center text-muted">No manual journal entries logged yet.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Notifications Toast Container -->
+    <datalist id="watchlist-datalist"></datalist>
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="/static/js/app.js"></script>
+    <script>if (window.lucide) { lucide.createIcons(); }</script>
+</body>
+</html>

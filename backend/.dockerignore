@@ -1,0 +1,62 @@
+# ── Security: Never include secrets ──────────────────────────────────────────
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.secret
+kite_token.txt
+access_token.txt
+.kite_session
+
+# ── Python artifacts ──────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+.eggs/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Logs & Data (use volume mounts in production) ─────────────────────────────
+logs/
+data/
+*.log
+*.db
+*.db-shm
+*.db-wal
+
+# ── Node.js (node_modules are reinstalled inside Docker) ─────────────────────
+node_modules/
+mcp_servers/node_modules/
+mcp_servers/trading-mcp/node_modules/
+
+# ── ML model caches (too large for image) ────────────────────────────────────
+models/
+sentence-transformers/
+chroma/
+chromadb/
+*.bin
+*.pt
+*.onnx
+
+# ── IDE & OS ──────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.cursor/
+
+# ── Git history (not needed in image) ────────────────────────────────────────
+.git/
+.github/
+
+# ── Test files ────────────────────────────────────────────────────────────────
+tests/
+*.test.py
+test_*.py
+.coverage
+htmlcov/

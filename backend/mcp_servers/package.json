@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@szemeng76/yfinance-mcp-server": "^0.1.0"
+  }
+}

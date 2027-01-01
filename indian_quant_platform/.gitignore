@@ -1,0 +1,31 @@
+# Secrets & Environment Configuration (NEVER commit .env)
+.env
+*.env.local
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local SQLite Databases & Logs
+storage/*.db
+storage/*.db-wal
+storage/*.db-shm
+storage/platform.log*
+*.sqlite3
+
+# IDE & OS Files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+storage/.vault.key
+storage/certs/
