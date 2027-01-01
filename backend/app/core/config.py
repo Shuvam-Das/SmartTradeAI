@@ -31,21 +31,29 @@ class Settings(BaseSettings):
     PROMETHEUS_ENABLED: bool = True
 
     # ── CORS ──────────────────────────────────────────────────
-    ALLOWED_ORIGINS: List[str] = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "https://localhost:3000",
-        "https://localhost:5173",
-    ]
+    ALLOWED_ORIGINS: str = (
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "https://localhost:3000,https://localhost:5173"
+    )
     NGROK_URL: Optional[str] = None  # set when running ngrok
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
     def parse_origins(cls, v):
+        if isinstance(v, list):
+            return ",".join(str(i).strip() for i in v if str(i).strip())
         if isinstance(v, str):
-            return [i.strip() for i in v.split(",") if i.strip()]
+            raw = v.strip()
+            if raw.startswith("["):
+                import json
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, list):
+                        return ",".join(str(i).strip() for i in parsed if str(i).strip())
+                except Exception:
+                    pass
+            return raw
         return v
 
     # ── Zerodha / Kite ────────────────────────────────────────
@@ -198,7 +206,7 @@ class Settings(BaseSettings):
 
     @property
     def all_origins(self) -> List[str]:
-        origins = list(self.ALLOWED_ORIGINS)
+        origins = [i.strip() for i in self.ALLOWED_ORIGINS.split(",") if i.strip()]
         if self.NGROK_URL:
             origins.append(self.NGROK_URL)
         return origins

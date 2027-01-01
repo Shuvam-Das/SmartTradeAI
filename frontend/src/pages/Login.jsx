@@ -76,7 +76,7 @@ export default function Login() {
                   type="text"
                   value={username}
                   onChange={e => setUsername(e.target.value)}
-                  className="input pl-10"
+                  className="input !pl-10"
                   placeholder="admin"
                   autoComplete="username"
                   autoFocus
@@ -93,7 +93,7 @@ export default function Login() {
                   type={showPwd ? 'text' : 'password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="input pl-10 pr-10"
+                  className="input !pl-10 !pr-10"
                   placeholder="••••••••"
                   autoComplete="current-password"
                 />
@@ -130,7 +130,7 @@ export default function Login() {
         </div>
 
         <p className="text-center text-slate-600 text-xs mt-6">
-          AlgoAgent v2.0 · Gemini MCP · Zerodha Kite
+          SmartTrade AI v3.0 · QuantPulse · RAG Agent · Zerodha Kite
         </p>
       </div>
     </div>
