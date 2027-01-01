@@ -57,13 +57,9 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db():
-    """Create all tables on startup."""
-    import logging
-
-    logger = logging.getLogger("uvicorn.error")
-    logger.info("Initializing database (via Alembic). Ensure migrations are run!")
-    # async with engine.begin() as conn:
-    #     await conn.run_sync(Base.metadata.create_all)
+    """Create all tables on startup (idempotent for SQLite local mode)."""
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
 
 class Base(DeclarativeBase):
