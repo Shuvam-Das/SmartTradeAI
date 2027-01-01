@@ -2,8 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Base Reset ──────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ── Base Reset (layered so Tailwind utilities always win) ─── */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+}
 
 html { scroll-behavior: smooth; }
 

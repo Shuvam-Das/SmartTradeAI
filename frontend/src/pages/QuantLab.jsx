@@ -139,7 +139,7 @@ export default function QuantLab() {
       <div className="glass rounded-xl p-5 border border-slate-800">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold text-white">Multi-Factor Scanner ({scanResults.length})</h2>
-          <label className="text-xs text-slate-400 flex items-center gap-2">
+          <label className="text-xs text-slate-400 flex items-center gap-2 whitespace-nowrap">
             Min Score
             <input
               type="number"

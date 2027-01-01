@@ -123,7 +123,7 @@ export default function Login() {
             </p>
             <p className="text-slate-600 text-xs text-center mt-2">
               First run? Connect Zerodha at{' '}
-              <a href={`${import.meta.env.VITE_API_URL || 'http://127.0.0.1:55555'}/api/kite/login`} target="_blank" rel="noreferrer"
+              <a href={`${import.meta.env.VITE_API_URL || ''}/api/kite/login`} target="_blank" rel="noreferrer"
                 className="text-blue-400 hover:underline">Kite Login</a>
             </p>
           </div>

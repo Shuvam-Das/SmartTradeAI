@@ -13,7 +13,19 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:55555',
-        changeOrigin: true,
+        changeOrigin: false,
+      },
+      '/health': {
+        target: 'http://127.0.0.1:55555',
+        changeOrigin: false,
+      },
+      '/docs': {
+        target: 'http://127.0.0.1:55555',
+        changeOrigin: false,
+      },
+      '/openapi.json': {
+        target: 'http://127.0.0.1:55555',
+        changeOrigin: false,
       },
       '/ws': {
         target: 'ws://127.0.0.1:55555',

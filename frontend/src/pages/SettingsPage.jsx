@@ -119,7 +119,7 @@ export default function SettingsPage() {
             {refreshMut.isPending ? <div className="spinner w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
             TOTP Refresh
           </button>
-          <a href={`${import.meta.env.VITE_API_URL || 'http://127.0.0.1:55555'}/api/kite/login`} target="_blank" rel="noreferrer"
+          <a href={`${import.meta.env.VITE_API_URL || ''}/api/kite/login`} target="_blank" rel="noreferrer"
             className="btn-primary flex items-center gap-2">
             Manual Login →
           </a>
@@ -132,12 +132,12 @@ export default function SettingsPage() {
           <Bell className="w-4 h-4 text-purple-400" /> System Health
         </h2>
         <StatusRow label="Database (SQLite)" ok={true} note={`./data/trading.db · Put in Google Drive folder for backup`} />
-        <StatusRow label="Scheduler" ok={status?.scheduler ?? true} note="APScheduler — 7 market jobs active" />
-        <StatusRow label="Knowledge Base" ok={true} note="ChromaDB + sentence-transformers (local)" />
-        <StatusRow label="AI Agent" ok={!!status?.is_running} note="Gemini 1.5 Flash via MCP" />
+        <StatusRow label="Scheduler" ok={status?.scheduler ?? true} note="APScheduler — 9 market jobs active" />
+        <StatusRow label="Knowledge Base" ok={true} note="ChromaDB + sentence-transformers (optional local)" />
+        <StatusRow label="AI Agent" ok={!!status?.is_running} note="Gemini Flash via MCP" />
 
         <div className="mt-4 bg-slate-900/50 rounded-lg p-3 text-xs text-slate-400 font-mono space-y-1">
-          <div>API: <span className="text-white">{import.meta.env.VITE_API_URL || 'http://127.0.0.1:55555'}</span></div>
+          <div>API: <span className="text-white">{import.meta.env.VITE_API_URL || 'Same-origin (/api proxy)'}</span></div>
           <div>Daily P&L: <span className={parseFloat(status?.daily_pnl || 0) >= 0 ? 'text-green-400' : 'text-red-400'}>₹{parseFloat(status?.daily_pnl || 0).toFixed(2)}</span></div>
           <div>Orders Today: <span className="text-white">{status?.orders_today || 0}</span></div>
           <div>Last Scan: <span className="text-white">{status?.last_scan ? new Date(status.last_scan).toLocaleTimeString() : 'Never'}</span></div>
@@ -149,9 +149,9 @@ export default function SettingsPage() {
         <h2 className="text-white font-semibold mb-3">Quick Links</h2>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { label: 'API Documentation', url: `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:55555'}/docs` },
-            { label: 'Health Check', url: `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:55555'}/health` },
-            { label: 'Kite Login', url: `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:55555'}/api/kite/login` },
+            { label: 'API Documentation', url: `${import.meta.env.VITE_API_URL || ''}/docs` },
+            { label: 'Health Check', url: `${import.meta.env.VITE_API_URL || ''}/health` },
+            { label: 'Kite Login', url: `${import.meta.env.VITE_API_URL || ''}/api/kite/login` },
             { label: 'Zerodha Dashboard', url: 'https://kite.zerodha.com' },
           ].map((l, i) => (
             <a key={i} href={l.url} target="_blank" rel="noreferrer"
