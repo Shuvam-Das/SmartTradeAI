@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:55555';
+// Empty baseURL uses same-origin relative paths (/api/*) via Vite proxy / Nginx
+// Set VITE_API_URL explicitly only when pointing at a separate remote backend host.
+const API_URL = import.meta.env.VITE_API_URL || '';
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -79,8 +81,8 @@ export const generateStrategy = (market_condition) =>
   api.post('/api/ai/strategy/generate', { market_condition });
 
 // Strategies
-export const getStrategies = () => api.get('/api/strategies');
-export const createStrategy = (data) => api.post('/api/strategies', data);
+export const getStrategies = () => api.get('/api/strategies/');
+export const createStrategy = (data) => api.post('/api/strategies/', data);
 export const updateStrategy = (id, data) => api.put(`/api/strategies/${id}`, data);
 export const deleteStrategy = (id) => api.delete(`/api/strategies/${id}`);
 
