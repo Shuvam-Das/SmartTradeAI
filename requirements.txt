@@ -1,0 +1,45 @@
+# SmartTrade AI v3.0 — Core Local Mode Requirements (zero external services required)
+fastapi>=0.104.1
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Database (SQLite local default)
+sqlalchemy[asyncio]>=2.0.23
+aiosqlite>=0.20.0
+
+# Auth, Security & Crypto Vault
+cryptography>=41.0.0
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+python-multipart>=0.0.6
+python-dotenv>=1.0.0
+
+# Quantitative Analytics & ML
+numpy>=1.24.0,<3.0.0
+pandas>=2.0.0
+scipy>=1.10.0
+scikit-learn>=1.2.0
+pytz>=2023.3
+requests>=2.28.0
+httpx>=0.25.0
+apscheduler>=3.10.0
+loguru>=0.7.2
+
+# Testing
+pytest>=7.4.0
+
+# ── Optional Integrations (uncomment as needed) ───────────────────────────────
+# kiteconnect>=4.2.0
+# pyotp>=2.9.0
+# yfinance>=0.2.37
+# langchain-google-genai>=1.0.1
+# langchain-groq>=0.1.1
+# langchain-ollama>=0.1.0
+# google-generativeai>=0.7.0
+# chromadb>=0.4.22
+# sentence-transformers>=2.7.0
+# slowapi>=0.1.9
+# prometheus-client>=0.19.0
+# plotly>=5.14.0
+# streamlit>=1.24.0

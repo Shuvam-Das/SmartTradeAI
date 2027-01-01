@@ -1,0 +1,34 @@
+# Core Quantitative and Financial Analytics
+numpy>=1.24.0
+pandas>=2.0.0
+scipy>=1.10.0
+pytz>=2023.3
+
+# Web Server & REST API
+fastapi>=0.95.0
+uvicorn[standard]>=0.22.0
+pydantic>=1.10.0
+requests>=2.28.0
+httpx>=0.23.0
+
+# Database & Storage
+# SQLite is built-in; SQLAlchemy included for optional PostgreSQL migration
+SQLAlchemy>=2.0.0
+
+# Optional Desktop UI (Streamlit alternative)
+streamlit>=1.24.0
+
+# Plotly Interactive Charts (Optional offline bundle; web client uses CDN)
+plotly>=5.14.0
+
+# Background Job Scheduling
+APScheduler>=3.10.0
+
+# Machine Learning & Optimization
+scikit-learn>=1.2.0
+
+# Testing & Code Quality
+pytest>=7.3.0
+ruff>=0.0.270
+mypy>=1.3.0
+cryptography>=38.0.0
