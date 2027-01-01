@@ -55,7 +55,7 @@ export default function SecurityVault() {
             Security Vault &amp; Safety Locks
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Hybrid execution safety guards, Fernet AES-128-CBC + HMAC-SHA256 `.env` encryption, system watchdog &amp; NSE market calendar.
+            Hybrid execution safety guards, Fernet AES-128-CBC + HMAC-SHA256 <code className="text-slate-200 font-mono text-xs">.env</code> encryption, system watchdog &amp; NSE market calendar.
           </p>
         </div>
         <button

@@ -139,7 +139,8 @@ export default function CapitalAllocator() {
                     <th className="py-2 pr-4">Sector</th>
                     <th className="py-2 pr-4">Qty</th>
                     <th className="py-2 pr-4">Price</th>
-                    <th className="py-2 pr-4">Cost</th>
+                    <th className="py-2 pr-4">Allocated</th>
+                    <th className="py-2 pr-4">Est. Fees</th>
                     <th className="py-2 pr-4">Stop-Loss</th>
                     <th className="py-2 pr-4">Target</th>
                   </tr>
@@ -151,7 +152,8 @@ export default function CapitalAllocator() {
                       <td className="py-2 pr-4 text-xs text-slate-400">{a.sector || '—'}</td>
                       <td className="py-2 pr-4 font-mono text-white">{a.quantity}</td>
                       <td className="py-2 pr-4 font-mono text-slate-300">₹{Number(a.price || 0).toFixed(2)}</td>
-                      <td className="py-2 pr-4 font-mono text-emerald-400">₹{Number(a.total_cost || a.cost || 0).toFixed(2)}</td>
+                      <td className="py-2 pr-4 font-mono text-emerald-400">₹{Number(a.allocated_inr ?? a.total_cost ?? a.cost ?? 0).toFixed(2)}</td>
+                      <td className="py-2 pr-4 font-mono text-amber-400">₹{Number(a.est_charges_inr || 0).toFixed(2)}</td>
                       <td className="py-2 pr-4 font-mono text-red-400">₹{Number(a.stop_loss || 0).toFixed(2)}</td>
                       <td className="py-2 pr-4 font-mono text-blue-400">₹{Number(a.target || 0).toFixed(2)}</td>
                     </tr>
