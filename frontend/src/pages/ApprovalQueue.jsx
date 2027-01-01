@@ -2,54 +2,49 @@ import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, X, Clock, Brain, Target, Activity } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { api } from '../services/api';
 
 export default function ApprovalQueue() {
   const queryClient = useQueryClient();
 
-  const { data: pendingSignals, isLoading } = useQuery({
+  const { data: pendingSignals, isLoading, isError, error } = useQuery({
     queryKey: ['pending-approvals'],
     queryFn: async () => {
-      const res = await fetch('/api/approvals/pending', {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (!res.ok) throw new Error('Failed to fetch pending approvals');
-      return res.json();
+      const res = await api.get('/api/approvals/pending');
+      return res.data;
     }
   });
 
   const approveMut = useMutation({
     mutationFn: async (id) => {
-      const res = await fetch(`/api/approvals/${id}/approve`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Failed to approve');
-      return data;
+      const res = await api.post(`/api/approvals/${id}/approve`);
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Strategy Approved & Live Order Placed');
+      toast.success('Strategy Approved');
       queryClient.invalidateQueries({ queryKey: ['pending-approvals'] });
     },
-    onError: (e) => toast.error(`Approval failed: ${e.message}`)
+    onError: (e) => toast.error(`Approval failed: ${e.response?.data?.detail || e.message}`)
   });
 
   const rejectMut = useMutation({
     mutationFn: async (id) => {
-      const res = await fetch(`/api/approvals/${id}/reject`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (!res.ok) throw new Error('Failed to reject');
-      return res.json();
+      const res = await api.post(`/api/approvals/${id}/reject`);
+      return res.data;
     },
     onSuccess: () => {
       toast.success('Strategy Rejected');
       queryClient.invalidateQueries({ queryKey: ['pending-approvals'] });
-    }
+    },
+    onError: (e) => toast.error(`Rejection failed: ${e.response?.data?.detail || e.message}`)
   });
 
   if (isLoading) return <div className="p-8 text-center text-slate-400">Loading proposals...</div>;
+  if (isError) return (
+    <div className="p-8 text-center text-red-400">
+      Failed to load review queue: {error?.response?.data?.detail || error?.message || 'Unknown error'}
+    </div>
+  );
 
   return (
     <div className="space-y-6">

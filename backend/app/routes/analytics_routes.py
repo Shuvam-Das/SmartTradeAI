@@ -180,8 +180,6 @@ async def monte_carlo_custom(
 async def nifty_benchmark(user=Depends(get_current_user)):
     """Compare portfolio vs Nifty 50 benchmark returns."""
     from backend.app.db.crud import get_portfolio_history
-    from datetime import date, timedelta
-    import yfinance as yf
     import pandas as pd
     import numpy as np
 
@@ -200,6 +198,7 @@ async def nifty_benchmark(user=Depends(get_current_user)):
     start = dates[0]
     end = dates[-1]
     try:
+        import yfinance as yf
         nifty = yf.download("^NSEI", start=start, end=end, interval="1d", progress=False)
         nifty_close = nifty["Close"].dropna()
         nifty_returns = nifty_close.pct_change().dropna().tolist()

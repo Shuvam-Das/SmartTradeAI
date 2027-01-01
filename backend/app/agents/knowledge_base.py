@@ -46,8 +46,11 @@ class KnowledgeBase:
         self._initialized = False
 
     async def initialize(self):
-        """Initialize ChromaDB and embedding model."""
+        """Initialize ChromaDB and embedding model (skipped if optional deps absent)."""
         if self._initialized:
+            return
+        if chromadb is None or SentenceTransformer is None:
+            logger.info("[KB] Optional chromadb/sentence-transformers not installed — RAG vector KB disabled in local mode.")
             return
         logger.info("[KB] Initializing Knowledge Base...")
 

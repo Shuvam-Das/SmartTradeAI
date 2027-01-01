@@ -39,12 +39,40 @@ async def get_historical(
     to_date: str = Query(..., description="YYYY-MM-DD"),
     interval: str = Query("day", description="day,60minute,15minute,5minute,3minute,minute"),
 ):
-    """Historical OHLCV candles."""
-    token = zerodha_service.get_instrument_token(symbol, exchange)
-    if not token:
-        raise HTTPException(404, f"Symbol {symbol} not found on {exchange}")
-    data = zerodha_service.get_historical_data(token, from_date, to_date, interval)
-    return {"symbol": symbol, "exchange": exchange, "interval": interval, "data": data}
+    """Historical OHLCV candles (with QuantPulse fallback in safe local/research mode)."""
+    try:
+        token = zerodha_service.get_instrument_token(symbol, exchange)
+        if token:
+            data = zerodha_service.get_historical_data(token, from_date, to_date, interval)
+            if data:
+                return {"symbol": symbol, "exchange": exchange, "interval": interval, "data": data, "source": "kite"}
+    except Exception:
+        pass
+
+    if not settings.STRICT_LIVE_DATA:
+        try:
+            from backend.app.routes.quant_routes import _get_qp
+            qp_sym = symbol if "." in symbol or exchange.upper() != "NSE" else f"{symbol.upper()}.NS"
+            tf_map = {"day": "1d", "60minute": "1h", "15minute": "15m", "5minute": "5m"}
+            tf = tf_map.get(interval, "1d")
+            qp_res = _get_qp().get_stock_candles(symbol=qp_sym, lookback_days=90, timeframe=tf)
+            raw_candles = qp_res.get("candles", []) if isinstance(qp_res, dict) else []
+            formatted = [
+                {
+                    "date": c.get("time") or c.get("timestamp") or c.get("date"),
+                    "open": c.get("open"),
+                    "high": c.get("high"),
+                    "low": c.get("low"),
+                    "close": c.get("close"),
+                    "volume": c.get("volume", 0),
+                }
+                for c in raw_candles
+            ]
+            return {"symbol": symbol, "exchange": exchange, "interval": interval, "data": formatted, "source": "quant_fallback"}
+        except Exception:
+            pass
+
+    return {"symbol": symbol, "exchange": exchange, "interval": interval, "data": [], "source": "none"}
 
 
 @router.get("/depth/{exchange}/{symbol}")

@@ -331,15 +331,23 @@ def risk_dashboard() -> Dict[str, Any]:
 
 @router.get("/fno/option-chain")
 def fno_option_chain(
-    symbol: str = Query(default="NIFTY"),
-    spot_price: float = Query(default=0.0),
+    spot: float = Query(default=24200.0),
+    spot_price: Optional[float] = Query(default=None),
+    volatility: float = Query(default=0.14),
     days_to_expiry: int = Query(default=7),
+    step: int = Query(default=100),
+    symbol: str = Query(default="NIFTY"),
 ) -> Dict[str, Any]:
-    qp = _get_qp()
-    try:
-        return qp.get_option_chain_greeks(symbol=symbol, spot_price=spot_price, days_to_expiry=days_to_expiry)
-    except TypeError:
-        return qp.get_option_chain_greeks(symbol=symbol)
+    effective_spot = float(spot_price) if (spot_price is not None and spot_price > 0) else float(spot)
+    result = _get_qp().get_option_chain_greeks(
+        spot=effective_spot,
+        volatility=volatility,
+        days_to_expiry=days_to_expiry,
+        step=step,
+    )
+    if isinstance(result, dict):
+        result.setdefault("symbol", symbol)
+    return result
 
 
 @router.get("/fno/summary")

@@ -152,8 +152,8 @@ export const generateTradeTicket = (data) =>
   api.post('/api/quant/trade-ticket', data);
 
 // F&O Option Chain Greeks, News Sentiment & Briefings
-export const getQuantOptionChain = (symbol = 'NIFTY', spot_price = 0, days_to_expiry = 7) =>
-  api.get('/api/quant/fno/option-chain', { params: { symbol, spot_price, days_to_expiry } });
+export const getQuantOptionChain = (spot = 24200, volatility = 0.14, days_to_expiry = 7, step = 100) =>
+  api.get('/api/quant/fno/option-chain', { params: { spot, volatility, days_to_expiry, step } });
 export const getNewsSentiment = (limit = 10) =>
   api.get('/api/quant/news/sentiment', { params: { limit } });
 export const getMorningBriefing = () => api.get('/api/quant/assistant/morning-briefing');

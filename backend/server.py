@@ -234,13 +234,13 @@ async def lifespan(app: FastAPI):
     if scheduler is not None:
         setup_scheduler()
         scheduler.start()
-        logger.info("[OK] Scheduler started with %d jobs", len(scheduler.get_jobs()))
+        logger.info(f"[OK] Scheduler started with {len(scheduler.get_jobs())} jobs")
 
     # Hybrid safety: only auto-start orchestrator if explicitly allowed
     if not settings.REQUIRE_USER_APPROVAL and settings.is_live_execution_allowed:
         await orchestrator.start()
     else:
-        logger.info("[SAFE MODE] Engine awaiting explicit start (mode=%s, require_approval=%s)", settings.execution_mode, settings.REQUIRE_USER_APPROVAL)
+        logger.info(f"[SAFE MODE] Engine awaiting explicit start (mode={settings.execution_mode}, require_approval={settings.REQUIRE_USER_APPROVAL})")
 
     yield  # ←─ App is running
 

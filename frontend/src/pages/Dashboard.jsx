@@ -504,6 +504,7 @@ function LiveNewsFeed() {
 function SentimentSummaryWidget() {
   const { data: newsData } = useQuery({
     queryKey: ['live_news', ''],
+    queryFn: () => getLiveNews(null).then(r => r.data),
     staleTime: 120000,
   });
   const articles = newsData?.articles || [];

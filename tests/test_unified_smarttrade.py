@@ -109,10 +109,13 @@ class TestQuantBridgeRoutes(unittest.TestCase):
 
 
 class TestUnifiedRepoHygiene(unittest.TestCase):
-    def test_no_env_or_db_files_present_in_repo_root(self) -> None:
+    def test_no_env_or_db_files_tracked_in_git(self) -> None:
+        import subprocess
         root = Path(__file__).resolve().parent.parent
-        self.assertFalse((root / ".env").exists(), ".env must not be committed")
-        self.assertFalse((root / "indian_quant_platform" / ".env").exists())
+        tracked = subprocess.check_output(["git", "ls-files"], cwd=root, text=True).splitlines()
+        self.assertNotIn(".env", tracked, ".env must not be tracked by git")
+        self.assertNotIn("indian_quant_platform/.env", tracked)
+        self.assertIn(".env", (root / ".gitignore").read_text(encoding="utf-8").splitlines())
         self.assertTrue((root / ".env.example").exists())
         self.assertTrue((root / "frontend" / "src" / "pages" / "QuantLab.jsx").exists())
         self.assertTrue((root / "frontend" / "src" / "pages" / "CapitalAllocator.jsx").exists())

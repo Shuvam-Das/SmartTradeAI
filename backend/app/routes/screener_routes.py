@@ -105,8 +105,11 @@ async def top_movers(user=Depends(get_current_user)):
     from backend.app.core.config import settings
 
     symbols = [f"NSE:{s}" for s in settings.watchlist_symbols]
-    ltp = zerodha_service.get_ltp(symbols) or {}
-    ohlc = zerodha_service.get_ohlc(symbols) or {}
+    try:
+        ltp = zerodha_service.get_ltp(symbols) or {}
+        ohlc = zerodha_service.get_ohlc(symbols) or {}
+    except Exception:
+        return {"gainers": [], "losers": [], "note": "Kite not connected — connect Zerodha or use QuantPulse Lab scanner."}
 
     movers = []
     for sym in settings.watchlist_symbols:
